@@ -1,0 +1,30 @@
+R1,Regular,Giraffe,Asian,4.5,true,25.0,0,0
+R2,Regular,Cafe Cafe,Italian,3.8,true,20.0,0,0
+R3,Regular,Landwer,Bistro,4.2,true,22.0,0,0
+R4,Regular,Sushia,Japanese,4.1,true,18.0,0,0
+R5,Regular,The Brasserie,French,4.6,true,30.0,0,0
+R6,Regular,BBB,Meat,4.3,true,25.0,0,0
+R7,Regular,Moses,Burgers,4.2,true,25.0,0,0
+R8,Regular,Nono,Italian,4.7,true,28.0,0,0
+R9,Regular,River,Asian,4.0,true,20.0,0,0
+R10,Regular,Vivino,Italian,4.5,true,25.0,0,0
+R11,FastFood,Burger King,Burgers,4.2,true,15.0,15,5.0
+R12,FastFood,McDonalds,Burgers,4.0,true,12.0,10,4.0
+R13,FastFood,Pizza Hut,Pizza,4.5,true,20.0,25,10.0
+R14,FastFood,Dominoes,Pizza,4.3,true,18.0,20,8.0
+R15,FastFood,KFC,Chicken,3.9,true,15.0,15,5.0
+R16,FastFood,Taco Bell,Mexican,4.1,true,15.0,12,6.0
+R17,FastFood,Falafel 4 Flavors,Israeli,4.7,true,10.0,5,3.0
+R18,FastFood,Golda,Ice Cream,4.8,true,25.0,10,12.0
+R19,FastFood,Schnitzel Lab,Meat,4.4,true,15.0,15,5.0
+R20,FastFood,Wok to Walk,Asian,4.2,true,18.0,15,7.0
+R21,Premium,Messa,Chef,4.9,true,50.0,300.0,15.0
+R22,Premium,Topolopompo,Asian Fire,4.8,true,45.0,250.0,12.0
+R23,Premium,Taizu,Asian,4.9,true,45.0,280.0,14.0
+R24,Premium,Shila,Seafood,4.7,true,40.0,200.0,10.0
+R25,Premium,Claro,Farm to Table,4.6,true,40.0,220.0,12.0
+R26,Premium,Popina,Chef,4.8,true,50.0,260.0,15.0
+R27,Premium,Mashya,Modern,4.7,true,45.0,240.0,13.0
+R28,Premium,OCD,Tasting Menu,5.0,true,60.0,500.0,20.0
+R29,Premium,George & John,Fine Dining,4.9,true,55.0,350.0,18.0
+R30,Premium,Alena,Mediterranean,4.8,true,40.0,230.0,12.0

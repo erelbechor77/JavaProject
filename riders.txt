@@ -1,0 +1,5 @@
+CR10,Shoko,Segall,0501111111,Motorbike,false
+CR11,Shelve,Levi,0502222222,Car,false
+CR12,Joka,Begin,0503333333,Motorbike,false
+CR13,Begin,Shok,0504444444,Bicycle,false
+CR14,Jolan,Beg,0505555555,Car,false

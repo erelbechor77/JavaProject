@@ -1,0 +1,7 @@
+package tragil1;
+
+public class RestaurantNotFoundException extends Exception {
+    public RestaurantNotFoundException(String message) {
+        super(message);
+    }
+}

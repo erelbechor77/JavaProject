@@ -1,0 +1,10 @@
+C1001,Erel,Bechor,Bonar,Ata,215818,0587479374,erel77@gmail.com,825.0
+C1002,Shoko,Lemon,Begin,Kiryat Haim,12456,0587479375,shok@gmail.com,1410.0
+C1003,Rotem,Sg,Lemon,Kiryat Shmona,478569,0585896775,rotem@gmail.com,1895.0
+C1004,Lolo,Sg,Lemon,Kiryat Shmona,478569,0585896255,lolo@gmail.com,1889.0
+C1005,Rotem,Sagi,Lemonid,Kiryat Shmona,789456,0585786776,sikshok@gmail.com,2768.0
+C1006,Meshi,Shalom,Lemon,Kiryat Shmona,478569,0585896777,mesh@gmail.com,1682.0
+C1007,Ella,Nezzer,Hashalom,Kiryat Bialik,895647,0524418963,ella@gmail.com,1760.0
+C1008,Nizan,Bechor,Shoko,Kiryat Motzkin,7852369,0524859696,nizan@gmail.com,44459.0
+C1009,Motti,Bechor,Rabin,Haifa,8965147,0507349782,motti1901@gmail.com,5369.0
+C1010,Keren,Cheban,Ben Zevi,Tiberias,4589632,0544768066,keren2008@gmail.com,4295.0
