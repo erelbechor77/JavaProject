@@ -757,7 +757,7 @@ public class MainFX extends Application {
             displayArea.setText(sb.toString()); 
         });
 
-        buttonsBox.getChildren().addAll(btns); layout.setRight(buttonsBox); window.setScene(new Scene(layout, 850, 600));
+        buttonsBox.getChildren().addAll(btns); layout.setRight(buttonsBox); window.setScene(new Scene(layout, 900, 720));
     }
     // ==========================================
     // שמירה וטעינה
@@ -1073,7 +1073,7 @@ public class MainFX extends Application {
             }
         });
 
-        buttonsBox.getChildren().addAll(btns); layout.setRight(buttonsBox); window.setScene(new Scene(layout, 850, 600));
+        buttonsBox.getChildren().addAll(btns); layout.setRight(buttonsBox); window.setScene(new Scene(layout, 900, 720));
     }
 
     // טעינה (deposit=true) או משיכה (deposit=false) של כסף מיתרת לקוח, ממסך ניהול הלקוחות
@@ -1443,7 +1443,7 @@ public class MainFX extends Application {
 
         // שיוך שליח להזמנה ע"י מנהל המערכת - בודק שהשליח זמין ושההזמנה ללא שליח (דרך ה-DB)
         btnAssign.setOnAction(e -> {
-            List<String> orderIds = db.getOrders().stream().filter(o -> o.getCourier() == null).map(Order::getOrderID).collect(Collectors.toList());
+            List<String> orderIds = db.getOrders().stream().filter(o -> o.getCourier() == null && !o.getStatus().equalsIgnoreCase("Delivered")).map(Order::getOrderID).collect(Collectors.toList());
             List<String> courierIds = db.getCouriers().stream().filter(Courier::isIs_avil).map(c -> c.getIdCourier() + " - " + c.getFirstName()).collect(Collectors.toList());
             if (orderIds.isEmpty()) { showAlert(Alert.AlertType.WARNING, "Notice", "There are no orders without a courier."); return; }
             if (courierIds.isEmpty()) { showAlert(Alert.AlertType.WARNING, "Notice", "No available couriers at the moment."); return; }
@@ -1900,7 +1900,7 @@ public class MainFX extends Application {
         });
         // -----------------------
 
-        layout.setRight(buttonsGrid); window.setScene(new Scene(layout, 850, 600));
+        layout.setRight(buttonsGrid); window.setScene(new Scene(layout, 900, 720));
     }
 
     // מציגה חלון הודעה (הצלחה / שגיאה / אזהרה) למשתמש במקום הדפסה לקונסול

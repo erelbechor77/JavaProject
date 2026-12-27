@@ -251,7 +251,9 @@ public class DeliveryDataBase {
         }
 
         // 2. הבדיקה המלאה: מוודאים גם שהשליח פנוי, ו*גם* שההזמנה עדיין ללא שליח
-        if (courier.isIs_avil() && (order.getCourier() == null || order.getCourierID().equals("Not Assigned Yet"))) {
+        // השליח זמין, ההזמנה עדיין ללא שליח, וההזמנה לא נמסרה כבר
+        if (courier.isIs_avil() && !order.getStatus().equalsIgnoreCase("Delivered")
+                && (order.getCourier() == null || order.getCourierID().equals("Not Assigned Yet"))) {
             
             // פעולות השיוך
             order.setCourier(courier);  
