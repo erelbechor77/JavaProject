@@ -181,8 +181,16 @@ public class DeliveryDataBase {
         return true;
     }
 
+    // בודקת אם כבר קיימת מסעדה באותו שם (מניעת כפילויות)
+    public boolean isRestaurantNameTaken(String name) {
+        for (Restaurant r : restaurants) {
+            if (r.getName().equalsIgnoreCase(name)) return true;
+        }
+        return false;
+    }
+
     public boolean addRestaurant(Restaurant restaurant) {
-        if (restaurant != null && !this.restaurants.contains(restaurant)) {
+        if (restaurant != null && !this.restaurants.contains(restaurant) && !isRestaurantNameTaken(restaurant.getName())) {
             this.restaurants.add(restaurant);
             return true;
         }
@@ -343,4 +351,10 @@ public class DeliveryDataBase {
     public HashMap<String, ArrayList<Order>> getCustomerOrdersMap() { return customerOrdersMap; }
     public Hashtable<String, ArrayList<Restaurant>> getCustomerRestaurantsMap() { return customerRestaurantsMap; }
     public HashMap<String, Double> getCustomerTotalPaidMap() { return customerTotalPaidMap; }
+
+    @Override
+    public String toString() {
+        return "DeliveryDataBase [Customers=" + customers.size() + ", Restaurants=" + restaurants.size()
+                + ", Couriers=" + couriers.size() + ", Orders=" + orders.size() + ", RestAdmins=" + restAdmins.size() + "]";
+    }
 }

@@ -55,6 +55,7 @@ public class Restaurant {
     public double getDeliveryFee() { return deliveryFee; }
     public void setDeliveryFee(double deliveryFee) { this.deliveryFee = deliveryFee; }
     public ArrayList<String> getManagerIDs() { return managerIDs; }
+    public void setManagerIDs(ArrayList<String> managerIDs) { this.managerIDs = (managerIDs != null) ? managerIDs : new ArrayList<>(); }
 
     @Override
     public String toString() {

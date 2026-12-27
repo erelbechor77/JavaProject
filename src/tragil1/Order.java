@@ -94,6 +94,10 @@ public class Order {
     public double getFinalPrice() { return finalPrice; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+    public void setCustomer(Customer customer) { if (customer != null) { this.customer = customer; this.customerID = customer.getCustomerID(); } }
+    public void setRestaurant(Restaurant restaurant) { if (restaurant != null) { this.restaurant = restaurant; this.restaurantID = restaurant.getRestaurantID(); setFinalPrice(); } }
+    public void setOrderDate(int day, int month, int year) { this.orderDay = day; this.orderMonth = month; this.orderYear = year; }
+    public void setDeliveryDate(int day, int month, int year) { this.deliveryDay = day; this.deliveryMonth = month; this.deliveryYear = year; }
 
     @Override
     public String toString() {

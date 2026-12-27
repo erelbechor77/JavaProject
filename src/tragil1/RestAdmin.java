@@ -42,6 +42,10 @@ public class RestAdmin extends Admin {
     // Getters
     public ArrayList<Restaurant> getManagedRestaurants() { return managedRestaurants; }
     public int getCount() { return count; }
+    public void setManagedRestaurants(ArrayList<Restaurant> list) {
+        this.managedRestaurants = (list != null) ? list : new ArrayList<>();
+        this.count = this.managedRestaurants.size();
+    }
 
     @Override
     public String toString() {

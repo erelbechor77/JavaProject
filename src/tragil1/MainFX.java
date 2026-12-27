@@ -291,7 +291,7 @@ public class MainFX extends Application {
 
         btnLogout.setOnAction(e -> showUserSelectionMenu());
         btnViewInfo.setOnAction(e -> displayArea.setText("--- Personal Details ---\n" + c.toString()));
-        btnUpdateInfo.setOnAction(e -> { showUpdateCustomerForm(c); displayArea.setText("Info updated. Please refresh."); });
+        btnUpdateInfo.setOnAction(e -> { showUpdateCustomerForm(c); displayArea.setText("--- Personal Details ---\n" + c.toString()); });
         
         btnViewOrders.setOnAction(e -> {
             displayArea.clear();
@@ -433,12 +433,10 @@ public class MainFX extends Application {
 
         btnPremiumRests.setOnAction(e -> {
             displayArea.clear();
-            ArrayList<Restaurant> rests = db.getCustomerRestaurantsMap().get(c.getCustomerID());
-            if (rests != null && !rests.isEmpty()) {
-                List<Restaurant> premRests = rests.stream().filter(r -> r instanceof PremiumRestaurant).collect(Collectors.toList());
-                if (premRests.isEmpty()) displayArea.setText("You haven't ordered from any premium restaurants.");
-                else { displayArea.setText("--- My Premium Restaurants ---\n"); premRests.forEach(r -> displayArea.appendText(r.toString() + "\n\n")); }
-            } else displayArea.setText("No restaurants found in your history.");
+            // שימוש בפונקציה ג' של DeliveryDataBase (מסעדות יוקרה שהלקוח הזמין מהן)
+            ArrayList<Restaurant> premRests = db.getPremiumRestaurantsForCustomer(c);
+            if (premRests.isEmpty()) displayArea.setText("You haven't ordered from any premium restaurants.");
+            else { displayArea.setText("--- My Premium Restaurants ---\n"); premRests.forEach(r -> displayArea.appendText(r.toString() + "\n\n")); }
         });
         
         btnSearchRest.setOnAction(e -> {
@@ -479,7 +477,8 @@ public class MainFX extends Application {
         btnLogout.setOnAction(e -> showUserSelectionMenu());
         btnAllOrders.setOnAction(e -> { displayArea.clear(); if (c.getOrders().isEmpty()) displayArea.setText("No orders assigned to you."); else c.getOrders().forEach(o -> displayArea.appendText(o.toString() + "\n\n")); });
         btnActiveOrder.setOnAction(e -> {
-            displayArea.clear(); List<Order> active = c.getOrders().stream().filter(o -> !o.getStatus().equalsIgnoreCase("Delivered")).collect(Collectors.toList());
+            // שימוש בפונקציה ב' של DeliveryDataBase: הזמנות בסטטוס "נשלח" או "בדרך" של השליח
+            displayArea.clear(); List<Order> active = db.getSentOrdersForCourier(c.getIdCourier());
             if (active.isEmpty()) displayArea.setText("No active orders right now."); else active.forEach(o -> displayArea.appendText(o.toString() + "\n\n"));
         });
         
@@ -553,13 +552,14 @@ public class MainFX extends Application {
         VBox buttonsBox = new VBox(10); buttonsBox.setPadding(new Insets(0, 0, 0, 15));
 
         Button btnMyRests = new Button("View Managed Restaurants"); Button btnAddCust = new Button("Add New Customer");
+        Button btnAddCourier = new Button("Add New Courier");
         Button btnAddOrder = new Button("Add Order for My Restaurant"); Button btnAssignCourier = new Button("Assign Courier to Order");
         Button btnViewOrders = new Button("View Orders of My Restaurant"); Button btnPremiumRests = new Button("View My Premium Rests");
         Button btnOpenByCulinary = new Button("Show Open Rests by Culinary Type");
         Button btnUpdateRating = new Button("Update Rating of My Rest"); Button btnToggleRest = new Button("Open/Close My Restaurant");
         Button btnReports = new Button("View Basic Reports"); Button btnLogout = new Button("Logout");
         
-        Button[] btns = {btnMyRests, btnAddCust, btnAddOrder, btnAssignCourier, btnViewOrders, btnPremiumRests, btnOpenByCulinary, btnUpdateRating, btnToggleRest, btnReports, btnLogout};
+        Button[] btns = {btnMyRests, btnAddCust, btnAddCourier, btnAddOrder, btnAssignCourier, btnViewOrders, btnPremiumRests, btnOpenByCulinary, btnUpdateRating, btnToggleRest, btnReports, btnLogout};
         for (Button b : btns) b.setPrefWidth(250);
 
         btnLogout.setOnAction(e -> showUserSelectionMenu());
@@ -571,6 +571,7 @@ public class MainFX extends Application {
         });
         
         btnAddCust.setOnAction(e -> showAddCustomerForm());
+        btnAddCourier.setOnAction(e -> showAddCourierForm());
         
         btnAddOrder.setOnAction(e -> {
             List<String> myRestIds = a.getManagedRestaurants().stream().map(Restaurant::getRestaurantID).collect(Collectors.toList());
@@ -687,7 +688,8 @@ public class MainFX extends Application {
         btnOpenByCulinary.setOnAction(e -> {
             TextInputDialog dialog = new TextInputDialog(); dialog.setContentText("Enter Culinary Type (e.g. Italian):");
             dialog.showAndWait().ifPresent(type -> {
-                List<Restaurant> matched = a.getManagedRestaurants().stream().filter(r -> r.isOpened() && r.getCuisineType().equalsIgnoreCase(type)).collect(Collectors.toList());
+                // שימוש בפונקציה ו' של DeliveryDataBase: כל המסעדות הפתוחות לפי סוג מטבח
+                List<Restaurant> matched = db.getOpenRestaurantsByCuisine(type.trim());
                 restTable.setItems(FXCollections.observableArrayList(matched));
                 layout.setCenter(restTable);
                 displayArea.setText(matched.isEmpty() ? "No open restaurants found matching this culinary type." : "Showing open " + type + " restaurants.");
@@ -989,7 +991,19 @@ public class MainFX extends Application {
         Button btnAdd = new Button("Add New Customer"); Button btnUpdate = new Button("Update Customer Details");
         Button btnShowOrders = new Button("Show Customer's Orders"); Button btnShowRests = new Button("Show Customer's Restaurants");
         Button btnShowPremRests = new Button("Show Customer's Premium Rests"); Button btnBack = new Button("Back to Admin Menu");
-        Button[] btns = {btnShowAll, btnSearch, btnAdd, btnUpdate, btnShowOrders, btnShowRests, btnShowPremRests, btnBack};
+        Button btnLoadFunds = new Button("Load Funds to Customer"); Button btnWithdrawFunds = new Button("Withdraw Funds from Customer");
+        Button btnTopCustomer = new Button("Customer with Most Orders");
+        Button[] btns = {btnShowAll, btnSearch, btnAdd, btnUpdate, btnLoadFunds, btnWithdrawFunds, btnShowOrders, btnShowRests, btnShowPremRests, btnTopCustomer, btnBack};
+
+        btnLoadFunds.setOnAction(e -> { changeCustomerBalance(true); table.refresh(); });
+        btnWithdrawFunds.setOnAction(e -> { changeCustomerBalance(false); table.refresh(); });
+        // שימוש בפונקציה ד' של DeliveryDataBase
+        btnTopCustomer.setOnAction(e -> {
+            Customer top = db.getCustomerWithMostOrders();
+            if (top == null) { displayArea.setText("No customers in the system."); return; }
+            ArrayList<Order> list = db.getCustomerOrdersMap().get(top.getCustomerID());
+            displayArea.setText("--- Customer with Most Orders ---\n" + top + "\nOrders: " + (list == null ? 0 : list.size()));
+        });
         for (Button b : btns) b.setPrefWidth(220);
 
         btnBack.setOnAction(e -> showSysAdminMenu());
@@ -1060,6 +1074,78 @@ public class MainFX extends Application {
         });
 
         buttonsBox.getChildren().addAll(btns); layout.setRight(buttonsBox); window.setScene(new Scene(layout, 850, 600));
+    }
+
+    // טעינה (deposit=true) או משיכה (deposit=false) של כסף מיתרת לקוח, ממסך ניהול הלקוחות
+    private void changeCustomerBalance(boolean deposit) {
+        TextInputDialog idDialog = new TextInputDialog(); idDialog.setContentText("Enter Customer ID:");
+        Optional<String> idRes = idDialog.showAndWait();
+        if (!idRes.isPresent()) return;
+        try {
+            Customer c = db.findCustomerOrThrow(idRes.get().trim());
+            TextInputDialog amtDialog = new TextInputDialog(); amtDialog.setContentText(deposit ? "Amount to load:" : "Amount to withdraw:");
+            Optional<String> amtRes = amtDialog.showAndWait();
+            if (!amtRes.isPresent()) return;
+            double amount = Double.parseDouble(amtRes.get().trim());
+            if (amount <= 0) { showAlert(Alert.AlertType.ERROR, "Error", "Amount must be positive."); return; }
+            if (!deposit && amount > c.getCreditBalance()) {
+                throw new InsufficientBalanceException("Cannot withdraw more than the balance (₪ " + c.getCreditBalance() + ")");
+            }
+            c.setCreditBalance(c.getCreditBalance() + (deposit ? amount : -amount));
+            showAlert(Alert.AlertType.INFORMATION, "Success", "New balance of " + c.getFirstName() + ": ₪ " + String.format("%.2f", c.getCreditBalance()));
+        } catch (CustomerNotFoundException | InsufficientBalanceException ex) {
+            showAlert(Alert.AlertType.ERROR, "Error", ex.getMessage());
+        } catch (NumberFormatException ex) {
+            showAlert(Alert.AlertType.ERROR, "Input Error", "Please enter a valid number.");
+        }
+    }
+
+    // הוספת הזמנה חדשה ממסך ניהול ההזמנות: קוד לקוח, מסעדה פתוחה, תאריך ומחיר בסיס
+    private void showAdminAddOrderForm() {
+        List<Restaurant> openRests = db.getRestaurants().stream().filter(Restaurant::isOpened).collect(Collectors.toList());
+        if (openRests.isEmpty()) { showAlert(Alert.AlertType.WARNING, "Notice", "There are no open restaurants."); return; }
+        Stage formStage = new Stage(); formStage.setTitle("Add New Order");
+        GridPane grid = new GridPane(); grid.setPadding(new Insets(20)); grid.setVgap(10); grid.setHgap(10);
+        TextField custField = new TextField(); custField.setPromptText("Customer ID");
+        ComboBox<String> restBox = new ComboBox<>();
+        openRests.forEach(r -> restBox.getItems().add(r.getRestaurantID() + " - " + r.getName()));
+        restBox.getSelectionModel().selectFirst();
+        TextField dayField = new TextField(); dayField.setPromptText("Day (1-31)");
+        TextField monthField = new TextField(); monthField.setPromptText("Month (1-12)");
+        TextField yearField = new TextField(); yearField.setPromptText("Year (2000-2030)");
+        TextField priceField = new TextField(); priceField.setPromptText("Base Price");
+        grid.addRow(0, new Label("Customer ID:"), custField); grid.addRow(1, new Label("Restaurant:"), restBox);
+        grid.addRow(2, new Label("Order Day:"), dayField); grid.addRow(3, new Label("Order Month:"), monthField);
+        grid.addRow(4, new Label("Order Year:"), yearField); grid.addRow(5, new Label("Base Price:"), priceField);
+        Button btnSave = new Button("Create Order"); grid.add(btnSave, 1, 6);
+        btnSave.setOnAction(ev -> {
+            try {
+                Customer c = db.findCustomerOrThrow(custField.getText().trim());
+                Restaurant r = db.findRestaurantOrThrow(restBox.getValue().split(" - ")[0]);
+                int d = Integer.parseInt(dayField.getText().trim()); int m = Integer.parseInt(monthField.getText().trim());
+                int y = Integer.parseInt(yearField.getText().trim()); double basePrice = Double.parseDouble(priceField.getText().trim());
+                if (!validateDate(d, m, y)) { showAlert(Alert.AlertType.ERROR, "Validation Error", "Invalid date! Day (1-31), Month (1-12), Year (2000-2030)."); return; }
+                if (basePrice <= 0) { showAlert(Alert.AlertType.ERROR, "Validation Error", "Base price must be greater than zero."); return; }
+                if (r instanceof PremiumRestaurant && basePrice < ((PremiumRestaurant) r).getMinOrderCost()) {
+                    showAlert(Alert.AlertType.ERROR, "Premium Error", "Minimum order is ₪ " + ((PremiumRestaurant) r).getMinOrderCost()); return;
+                }
+                Order newOrder = new Order(c, r, null, d, m, y, basePrice);
+                if (c.getCreditBalance() < newOrder.getFinalPrice()) {
+                    throw new InsufficientBalanceException("Customer does not have enough money! Order costs: ₪ " + newOrder.getFinalPrice());
+                }
+                if (db.addOrder(newOrder)) {
+                    c.setCreditBalance(c.getCreditBalance() - newOrder.getFinalPrice());
+                    showAlert(Alert.AlertType.INFORMATION, "Success", "Order " + newOrder.getOrderID() + " created. Final price: ₪ " + newOrder.getFinalPrice());
+                    formStage.close();
+                }
+            } catch (CustomerNotFoundException | RestaurantNotFoundException | InsufficientBalanceException ex) {
+                showAlert(Alert.AlertType.ERROR, "Order Error", ex.getMessage());
+            } catch (NumberFormatException ex) {
+                showAlert(Alert.AlertType.ERROR, "Input Error", "Please enter valid numbers for date and price.");
+            }
+        });
+        formStage.setScene(new Scene(grid, 380, 360));
+        formStage.showAndWait();
     }
 
     private void showAddCustomerForm() {
@@ -1302,8 +1388,15 @@ public class MainFX extends Application {
                     newRest = new PremiumRestaurant(name, typeStr, rating, true, fee, minOrder, extraFee);
                 }
                 
-                // הוספה למערכת
-                if (db.addRestaurant(newRest)) { 
+                // הוספה למערכת. מסעדה מהירה נוספת דרך פונקציית ה-Wildcard (? super FastFoodRestaurant)
+                boolean added;
+                if (newRest instanceof FastFoodRestaurant && !db.isRestaurantNameTaken(newRest.getName())) {
+                    SystemReports.addFastFoodRestaurant(db.getRestaurants(), (FastFoodRestaurant) newRest);
+                    added = true;
+                } else {
+                    added = db.addRestaurant(newRest);
+                }
+                if (added) { 
                     showAlert(Alert.AlertType.INFORMATION, "Success", "Restaurant added successfully!"); 
                     formStage.close(); 
                 } else { 
@@ -1342,9 +1435,11 @@ public class MainFX extends Application {
         Button btnShowAll = new Button("Show All Orders"); Button btnSearch = new Button("Search Order by ID");
         Button btnByCustomer = new Button("Show Orders by Customer"); Button btnByRest = new Button("Show Orders by Restaurant");
         Button btnHighest = new Button("Show Highest Price Order"); Button btnAssign = new Button("Assign Courier to Order");
+        Button btnAddOrder = new Button("Add New Order");
         Button btnBack = new Button("Back to Admin Menu");
         
-        Button[] btns = {btnShowAll, btnSearch, btnByCustomer, btnByRest, btnHighest, btnAssign, btnBack}; for (Button b : btns) b.setPrefWidth(200);
+        Button[] btns = {btnShowAll, btnSearch, btnAddOrder, btnByCustomer, btnByRest, btnHighest, btnAssign, btnBack}; for (Button b : btns) b.setPrefWidth(200);
+        btnAddOrder.setOnAction(e -> { showAdminAddOrderForm(); table.setItems(FXCollections.observableArrayList(db.getOrders())); });
 
         // שיוך שליח להזמנה ע"י מנהל המערכת - בודק שהשליח זמין ושההזמנה ללא שליח (דרך ה-DB)
         btnAssign.setOnAction(e -> {
@@ -1482,7 +1577,8 @@ public class MainFX extends Application {
         });
         
         btnTopCourier.setOnAction(e -> {
-            displayArea.clear(); Courier top = db.getCouriers().stream().max(Comparator.comparingInt(c -> c.getOrders().size())).orElse(null);
+            // שימוש בפונקציה ה' של DeliveryDataBase
+            displayArea.clear(); Courier top = db.getCourierWithMostDeliveries();
             if (top != null) displayArea.setText("--- Top Courier ---\n\n" + top.toString() + "\nTotal Deliveries: " + top.getOrders().size()); else displayArea.setText("No couriers in the system.");
         });
 
@@ -1570,7 +1666,7 @@ public class MainFX extends Application {
         VBox buttonsBox = new VBox(10); buttonsBox.setPadding(new Insets(0, 0, 0, 15));
         
         Button btnShowAll = new Button("Show All"); Button btnSearch = new Button("Search Admin by ID"); 
-        Button btnAdd = new Button("Add Admin"); Button btnUpdateStatus = new Button("Update Admin Status");
+        Button btnAdd = new Button("Add Admin"); Button btnUpdateStatus = new Button("Assign Admin to Restaurant");
         Button btnBack = new Button("Back");
         Button[] btns = {btnShowAll, btnSearch, btnAdd, btnUpdateStatus, btnBack}; 
         for (Button b : btns) b.setPrefWidth(220);
@@ -1592,7 +1688,6 @@ public class MainFX extends Application {
         
         btnAdd.setOnAction(e -> showAddRestAdminForm());
         // שיוך מנהל מסעדה למסעדה: קליטת קוד מנהל וקוד מסעדה ובדיקה ששניהם קיימים
-        btnUpdateStatus.setText("Assign Admin to Restaurant");
         btnUpdateStatus.setOnAction(e -> {
             TextInputDialog adminDialog = new TextInputDialog(); adminDialog.setContentText("Enter Admin ID (e.g. A2):");
             adminDialog.showAndWait().ifPresent(adminId -> {
@@ -1620,6 +1715,10 @@ public class MainFX extends Application {
         Button btnSave = new Button("Save"); grid.add(btnSave, 1, 4);
         btnSave.setOnAction(e -> {
             String name = nameField.getText().trim();
+            if (userField.getText().trim().isEmpty() || passField.getText().trim().isEmpty()) {
+                showAlert(Alert.AlertType.ERROR, "Validation Error", "Username and password cannot be empty.");
+                return;
+            }
             if (!name.matches("^[a-zA-Zא-ת\\s]+$")) { 
                 showAlert(Alert.AlertType.ERROR, "Validation Error", "Admin name must contain ONLY letters and spaces."); 
                 return; 
