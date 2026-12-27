@@ -1,6 +1,10 @@
 package tragil1;
 
 
+/**
+ * לקוח במערכת: פרטים אישיים, כתובת ויתרת זיכוי.
+ * מממש Comparable - הסדר הטבעי הוא לפי יתרת הזיכוי.
+ */
 public class Customer implements Comparable<Customer> {
     private static int idCounter = 1000;
     public static final String DEFAULT_PHONE = "0500000000";
@@ -39,8 +43,7 @@ public class Customer implements Comparable<Customer> {
         if (cleanPhone.length() == 10) {
             this.phoneNumber = cleanPhone;
         } else {
-            this.phoneNumber = DEFAULT_PHONE;
-            System.out.println("Notice: Invalid input for " + firstName + ". Phone set to default: " + DEFAULT_PHONE);
+            this.phoneNumber = DEFAULT_PHONE; // קלט לא תקין - ערך ברירת מחדל
         }
     }
     

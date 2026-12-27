@@ -2,6 +2,10 @@ package tragil1;
 
 import java.util.ArrayList; // ייבוא של הרשימה הדינמית במקום מערכים
 
+/**
+ * מנהל מסעדה - יורש מ-Admin. מנהל רק את המסעדות שברשימה שלו,
+ * ולכן דורס את canManage. מסעדה יכולה להיות מנוהלת ע"י כמה מנהלים.
+ */
 public class RestAdmin extends Admin {
     
     // --- השינוי של עבודה 2: מערך מחרוזות הפך לרשימת אובייקטים מסוג Restaurant ---

@@ -4,6 +4,10 @@ import java.util.ArrayList;
 import java.util.Comparator; 
 
 // תכונות פרוטקדט כי זה מוריש הלאה 
+/**
+ * מסעדה רגילה - מחלקת האב של FastFoodRestaurant ו-PremiumRestaurant.
+ * calculateFinalPrice היא המתודה הפולימורפית: מחיר בסיס + דמי משלוח.
+ */
 public class Restaurant {
     protected String restaurantID;
     protected String name;

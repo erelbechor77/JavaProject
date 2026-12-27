@@ -1,5 +1,9 @@
 package tragil1;
 
+/**
+ * מנהל מערכת. מחלקת האב של RestAdmin.
+ * מנהל מערכת יכול לנהל את כל המסעדות (canManage מחזירה תמיד true).
+ */
 public class Admin {
     
     // משתנים סטטיים

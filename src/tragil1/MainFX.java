@@ -23,6 +23,13 @@ import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
 
+/**
+ * מחלקת הממשק הגרפי (JavaFX) של מערכת המשלוחים - עבודה 4.
+ * מכילה את כל המסכים: מסך פתיחה, כניסת מנהל מערכת, כניסת משתמש (לקוח / שליח / מנהל מסעדה),
+ * מסכי ניהול (לקוחות, מסעדות, הזמנות, שליחים, מנהלי מסעדות), מסך דוחות ומיונים,
+ * ושמירה וטעינה של הנתונים לקבצי טקסט.
+ * כל הלוגיקה העסקית עובדת מול האוספים של DeliveryDataBase.
+ */
 public class MainFX extends Application {
 
     private DeliveryDataBase db = new DeliveryDataBase();
@@ -1665,12 +1672,13 @@ public class MainFX extends Application {
         Button btnPremiumReport = new Button("Premium Restaurants Report");
         Button btnOrderDateLambda = new Button("Filter Orders By Year (Lambda)");
         Button btnWildcards = new Button("Wildcard Reports (SystemReports)");
+        Button btnSortOrdersDate = new Button("Sort Orders by Date (Lambda)");
         // -----------------------
         
         Button btnBack = new Button("Back to Admin Menu");
 
         Button[] btns = {btnSortCustBal, btnSortCustName, btnSortRestRating, btnSortOrdersPrice, btnSortCouriersDeliv, 
-                         btnShowOpenRests, btnMostExpRest, btnAvailCouriers, btnTotalPayments, btnPremiumReport, btnOrderDateLambda, btnWildcards, btnBack};
+                         btnShowOpenRests, btnMostExpRest, btnAvailCouriers, btnTotalPayments, btnPremiumReport, btnOrderDateLambda, btnSortOrdersDate, btnWildcards, btnBack};
         for (Button b : btns) b.setPrefWidth(220);
 
         buttonsGrid.add(btnSortCustBal, 0, 0); buttonsGrid.add(btnSortCustName, 0, 1);
@@ -1680,8 +1688,22 @@ public class MainFX extends Application {
         buttonsGrid.add(btnTotalPayments, 0, 8); 
         buttonsGrid.add(btnPremiumReport, 0, 9); // תיקון 6
         buttonsGrid.add(btnOrderDateLambda, 0, 10); // תיקון 6
-        buttonsGrid.add(btnWildcards, 0, 11);
-        buttonsGrid.add(btnBack, 0, 12); 
+        buttonsGrid.add(btnSortOrdersDate, 0, 11);
+        buttonsGrid.add(btnWildcards, 0, 12);
+        buttonsGrid.add(btnBack, 0, 13); 
+
+        // מיון הזמנות לפי תאריך הזמנה (שנה, חודש, יום) באמצעות Lambda - מהישן לחדש
+        btnSortOrdersDate.setOnAction(e -> {
+            displayArea.clear();
+            displayArea.appendText("--- Orders Sorted by Order Date ---\n\n");
+            db.getOrders().stream()
+              .sorted((o1, o2) -> {
+                  if (o1.getOrderYear() != o2.getOrderYear()) return Integer.compare(o1.getOrderYear(), o2.getOrderYear());
+                  if (o1.getOrderMonth() != o2.getOrderMonth()) return Integer.compare(o1.getOrderMonth(), o2.getOrderMonth());
+                  return Integer.compare(o1.getOrderDay(), o2.getOrderDay());
+              })
+              .forEach(o -> displayArea.appendText(o.toString() + "\n\n"));
+        });
 
         // הפעלת ארבע פונקציות ה-Wildcard של SystemReports מתוך הממשק
         btnWildcards.setOnAction(e -> {
@@ -1703,11 +1725,17 @@ public class MainFX extends Application {
             displayArea.appendText("--- Customers Sorted by Balance ---\n\n"); 
             db.getCustomers().stream()
               // שימוש ב-compareTo של הלקוח (הפוך, כדי שיתן מהגדול לקטן)
-              .sorted((c1, c2) -> c2.compareTo(c1)) 
+              // מחלקה אנונימית שמממשת Comparator ומשתמשת ב-compareTo של Customer בסדר הפוך (מהגבוה לנמוך)
+              .sorted(new Comparator<Customer>() {
+                  @Override
+                  public int compare(Customer c1, Customer c2) {
+                      return c2.compareTo(c1);
+                  }
+              }) 
               .forEach(c -> displayArea.appendText(c.toString() + "\n\n")); 
         });
         
-        btnSortCustName.setOnAction(e -> { displayArea.clear(); displayArea.appendText("--- Customers Sorted by First Name ---\n\n"); db.getCustomers().stream().sorted(Comparator.comparing(Customer::getFirstName)).forEach(c -> displayArea.appendText(c.toString() + "\n\n")); });
+        btnSortCustName.setOnAction(e -> { displayArea.clear(); displayArea.appendText("--- Customers Sorted by First Name ---\n\n"); db.getCustomers().stream().sorted((c1, c2) -> c1.getFirstName().compareToIgnoreCase(c2.getFirstName())).forEach(c -> displayArea.appendText(c.toString() + "\n\n")); });
         
         btnSortRestRating.setOnAction(e -> { 
             displayArea.clear(); 
@@ -1776,6 +1804,7 @@ public class MainFX extends Application {
         layout.setRight(buttonsGrid); window.setScene(new Scene(layout, 850, 600));
     }
 
+    // מציגה חלון הודעה (הצלחה / שגיאה / אזהרה) למשתמש במקום הדפסה לקונסול
     private void showAlert(Alert.AlertType type, String title, String message) {
         Alert alert = new Alert(type); alert.setTitle(title); alert.setHeaderText(null); alert.setContentText(message); alert.showAndWait();
     }
@@ -1785,6 +1814,10 @@ public class MainFX extends Application {
     }
 }
 
+// ===== Enums (עבודה 4) - משמשים לבחירה מתוך ComboBox בממשק =====
+// סוג רכב של שליח
 enum VehicleType { BICYCLE("Bicycle"), MOTORBIKE("Motorbike"), CAR("Car"); private final String d; VehicleType(String d) { this.d = d; } @Override public String toString() { return d; } }
+// סטטוס הזמנה: נשלח, בדרך, נמסר
 enum OrderStatus { SENT("Sent"), ON_THE_WAY("On The Way"), DELIVERED("Delivered"); private final String d; OrderStatus(String d) { this.d = d; } @Override public String toString() { return d; } }
+// סוג מסעדה: רגילה, מהירה, יוקרה
 enum RestaurantClass { REGULAR("Regular"), FAST_FOOD("Fast Food"), PREMIUM("Premium"); private final String c; RestaurantClass(String c) { this.c = c; } @Override public String toString() { return c; } }

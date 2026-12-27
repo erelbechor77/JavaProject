@@ -2,6 +2,10 @@ package tragil1;
 
 import java.util.ArrayList; // ייבוא של רשימה דינמית במקום מערכים
 
+/**
+ * שליח במערכת. מחזיק את פרטי השליח, האם הוא זמין,
+ * ואת רשימת כל ההזמנות ששויכו אליו (ArrayList במקום המערך של עבודה 1).
+ */
 public class Courier {
     
     private static int idCounter = 10;
@@ -34,8 +38,7 @@ public class Courier {
         if (cleanPhone.length() == 10) {
             this.phoneNumber = cleanPhone;
         } else {
-            this.phoneNumber = DEFAULT_PHONE;
-            System.out.println("Notice: Invalid input. Phone set to default: " + DEFAULT_PHONE);
+            this.phoneNumber = DEFAULT_PHONE; // קלט לא תקין - ערך ברירת מחדל
         }
     }
     public void setIdCourier(String id) { this.idCourier = id; }
@@ -54,8 +57,7 @@ public class Courier {
 //הוספת הזמנה 
     public void addOrder(Order newOrder) {
         if (newOrder != null) {
-            this.orders.add(newOrder); 
-            System.out.println("Order added to courier. Current total orders: " + this.orders.size());
+            this.orders.add(newOrder);
         }
     }
 
@@ -65,14 +67,10 @@ public class Courier {
         for (Order o : this.orders) {
             if (o.getCourierID().equals(this.idCourier)) {
                 validOrders.add(o);
-            } else {
-                System.out.println("Removing order " + o.getOrderID() + 
-                                   " - it does not belong to courier " + this.firstName);
             }
         }
         
         this.orders = validOrders; // החלפת הרשימה הישנה ברשימה הנקייה
-        System.out.println("Cleanup complete. " + this.firstName + " now has " + this.orders.size() + " valid orders.");
     }
 
     @Override

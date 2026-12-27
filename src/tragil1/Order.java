@@ -2,6 +2,11 @@ package tragil1;
 
 import java.util.Comparator; // אל תשכח את הייבוא הזה!
 
+/**
+ * הזמנה: מחזיקה גם מופעים (לקוח, מסעדה, שליח) וגם את הקודים שלהם.
+ * המחיר הסופי מחושב ב-setFinalPrice לפי סוג המסעדה (פולימורפיזם).
+ * סטטוס: Sent / On The Way / Delivered. תאריך מסירה 0/0/0 עד שנמסרה.
+ */
 public class Order {
 
     private static int idCounter = 10000;

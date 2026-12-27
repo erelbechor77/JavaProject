@@ -1,4 +1,8 @@
 package tragil1;
+/**
+ * מסעדת יוקרה: מוסיפה עלות מינימום להזמנה ואחוז עמלה.
+ * מחיר סופי = בסיס + דמי משלוח + (בסיס * אחוז עמלה / 100).
+ */
 public class PremiumRestaurant extends Restaurant {
     private double minOrderCost; // עלות מינימום להזמנה
     private double additionalServiceFeePercent;

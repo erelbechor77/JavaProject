@@ -2,6 +2,10 @@ package tragil1;
 
 import java.util.ArrayList;
 
+/**
+ * אתחול נתונים התחלתיים למערכת: 5 שליחים, 10 לקוחות, 30 מסעדות (10 מכל סוג),
+ * 3 מנהלי מסעדות ו-10 הזמנות. נקראת ב-MainFX כשאין קבצי נתונים שמורים.
+ */
 public class BackGround {
 	
     public static void initialize(DeliveryDataBase db) {//קורא לפונקציות 
@@ -85,7 +89,6 @@ public class BackGround {
             Restaurant currentRest = allRests.get(i);
             db.assignManagerToRestaurant(currentAdmin.getAdminID(), currentRest.getRestaurantID());
         }
-        System.out.println("Success: All " + allRests.size() + " restaurants linked to admins.");
     }
 
     private static void addTestOrders(DeliveryDataBase db) {//הזמנה לבדיקה 
@@ -152,10 +155,6 @@ public class BackGround {
             db.assignCourierToOrder(couriers.get(2).getIdCourier(), o6.getOrderID());
             db.assignCourierToOrder(couriers.get(3).getIdCourier(), o8.getOrderID());
             db.assignCourierToOrder(couriers.get(4).getIdCourier(), o10.getOrderID());
-            
-            System.out.println("Success: Added 10 test orders and assigned 5 couriers successfully.");
-        } else {
-            System.out.println("Error: Not enough data to create test orders.");
         }
     }
 }

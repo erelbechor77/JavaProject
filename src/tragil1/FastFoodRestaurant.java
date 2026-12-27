@@ -1,5 +1,9 @@
 package tragil1;
 
+/**
+ * מסעדה מהירה: מוסיפה זמן הכנה ממוצע ותוספת עלות למשלוח מהיר.
+ * מחיר סופי = בסיס + דמי משלוח + תוספת משלוח מהיר.
+ */
 public class FastFoodRestaurant extends Restaurant {
     private int avgPrepTime; // זמן הכנה ממוצע בדקות
     private double fastDeliverySurcharge;

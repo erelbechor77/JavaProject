@@ -4,6 +4,10 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Hashtable;
 
+/**
+ * מסד הנתונים המרכזי של המערכת (עבודה 2): מנהל המערכת הראשי,
+ * רשימות ArrayList של כל הישויות, ושלושה מילונים לשליפה מהירה לפי קוד לקוח.
+ */
 public class DeliveryDataBase {
     
     // 1. מנהל מערכת ראשי

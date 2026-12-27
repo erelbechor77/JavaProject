@@ -2,6 +2,10 @@ package tragil1;
 
 import java.util.ArrayList;
 
+/**
+ * דוחות מבוססי Wildcards (עבודה 3, חלק ד'):
+ * ? extends לקריאה, ? super לכתיבה, ופונקציה גנרית עם T extends Comparable.
+ */
 public class SystemReports {
 
     // 1. פונקציה המקבלת רשימה של מסעדות (או מחלקות שיורשות ממסעדה) ומחזירה טקסט להצגה ב-JavaFX
