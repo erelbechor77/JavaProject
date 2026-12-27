@@ -4,16 +4,17 @@ import java.util.ArrayList;
 
 public class SystemReports {
 
-    // 1. פונקציה המקבלת רשימה של מסעדות (או מחלקות שיורשות ממסעדה) ומדפיסה אותן
+    // 1. פונקציה המקבלת רשימה של מסעדות (או מחלקות שיורשות ממסעדה) ומחזירה טקסט להצגה ב-JavaFX
     // עובד גם עבור ArrayList<Restaurant>, גם עבור ArrayList<FastFoodRestaurant> וכו'
-    public static void displayRestaurants(ArrayList<? extends Restaurant> restaurants) {
+    public static String displayRestaurants(ArrayList<? extends Restaurant> restaurants) {
         if (restaurants == null || restaurants.isEmpty()) {
-            System.out.println("No restaurants to display.");
-            return;
+            return "No restaurants to display.\n";
         }
+        StringBuilder sb = new StringBuilder();
         for (Restaurant r : restaurants) {
-            System.out.println(r);
+            sb.append(r).append("\n\n");
         }
+        return sb.toString();
     }
 
     // 2. פונקציה המקבלת רשימה של הזמנות ומחזירה את סכום המחירים הסופיים שלהן
@@ -32,7 +33,6 @@ public class SystemReports {
     public static void addFastFoodRestaurant(ArrayList<? super FastFoodRestaurant> list, FastFoodRestaurant newRest) {
         if (list != null && newRest != null) {
             list.add(newRest);
-            System.out.println(">>> SUCCESS: Fast Food Restaurant '" + newRest.getName() + "' added to the list! <<<");
         }
     }
 

@@ -3,7 +3,8 @@ package tragil1;
 
 public class Customer implements Comparable<Customer> {
     private static int idCounter = 1000;
-    private static final String DEFAULT_PHONE = "0500000000";
+    public static final String DEFAULT_PHONE = "0500000000";
+    public static final String DEFAULT_EMAIL = "default@domain.com";
     
     private String customerID;
     private String firstName;
@@ -47,7 +48,7 @@ public class Customer implements Comparable<Customer> {
         if (email != null && !email.isEmpty() && email.contains("@") && email.contains(".")) {
             this.email = email;
         } else {
-            this.email = "default@domain.com"; 
+            this.email = DEFAULT_EMAIL;
         }
     }
     public void setCustomerID(String id) { this.customerID = id; }

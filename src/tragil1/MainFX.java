@@ -8,6 +8,8 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
+import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.collections.ObservableList;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
@@ -30,7 +32,13 @@ public class MainFX extends Application {
     @Override
     public void start(Stage primaryStage) {
         window = primaryStage;
-        loadData();
+        // אם יש קבצי נתונים שמורים - טוענים מהם, אחרת מאתחלים נתונים התחלתיים מהמחלקה BackGround
+        if (new File("customers.txt").exists() && new File("restaurants.txt").exists()) {
+            loadData(false);
+        }
+        if (db.getCustomers().isEmpty()) {
+            BackGround.initialize(db);
+        }
 
         // ==========================================
         // 1. מסך הפתיחה
@@ -87,11 +95,8 @@ public class MainFX extends Application {
                 if (res.isPresent()) {
                     String id = res.get().trim();
                     try {
-                        Customer c = db.getCustomers().stream().filter(cust -> cust.getCustomerID().equals(id)).findFirst().orElse(null);
-                        // שימוש ב- Exception המותאם אישית!
-                        if (c == null) {
-                            throw new CustomerNotFoundException("Customer with ID " + id + " was not found!");
-                        }
+                        // findCustomerOrThrow מוגדרת עם throws וזורקת CustomerNotFoundException
+                        Customer c = db.findCustomerOrThrow(id);
                         showCustomerDashboard(c); 
                         keepSearching = false; 
                     } catch (CustomerNotFoundException ex) {
@@ -219,7 +224,7 @@ public class MainFX extends Application {
         btnRestAdmins.setOnAction(e -> showManageRestAdminsScreen());
         btnReports.setOnAction(e -> showReportsScreen());
         btnSaveData.setOnAction(e -> saveData());
-        btnLoadData.setOnAction(e -> loadData());
+        btnLoadData.setOnAction(e -> loadData(true));
 
         VBox layout = new VBox(12); layout.setAlignment(Pos.CENTER);
         layout.getChildren().add(titleLabel); layout.getChildren().addAll(adminButtons);
@@ -642,10 +647,11 @@ public class MainFX extends Application {
                 
                 courierDialog.showAndWait().ifPresent(courierStr -> {
                     String cId = courierStr.split(" - ")[0]; Courier selectedCourier = db.getCouriers().stream().filter(c -> c.getIdCourier().equals(cId)).findFirst().orElse(null);
-                    if (selectedOrder != null && selectedCourier != null) {
-                    	selectedOrder.setCourier(selectedCourier);
-                        selectedCourier.setIs_avil(false); selectedCourier.getOrders().add(selectedOrder);
+                    // שימוש בלוגיקה המרכזית של ה-DB: מעדכן שליח בהזמנה, רשימת השליח, זמינות וסטטוס "Sent"
+                    if (selectedOrder != null && selectedCourier != null && db.assignCourierToOrder(selectedCourier.getIdCourier(), selectedOrder.getOrderID())) {
                         showAlert(Alert.AlertType.INFORMATION, "Success", "Courier " + selectedCourier.getFirstName() + " assigned to Order " + orderId);
+                    } else {
+                        showAlert(Alert.AlertType.ERROR, "Assignment Error", "Could not assign courier (courier busy or order already assigned).");
                     }
                 });
             });
@@ -747,6 +753,16 @@ public class MainFX extends Application {
     // ==========================================
     // שמירה וטעינה
     // ==========================================
+    // כותבת שורות לקובץ טקסט. זורקת IOException למי שקרא לה (throws) וסוגרת את הקובץ תמיד ב-finally
+    private void writeLines(String fileName, List<String> lines) throws IOException {
+        BufferedWriter bw = new BufferedWriter(new FileWriter(new File(fileName)));
+        try {
+            for (String line : lines) { bw.write(line); bw.newLine(); }
+        } finally {
+            bw.close();
+        }
+    }
+
     private void saveData() {
         try {
             BufferedWriter bwCust = new BufferedWriter(new FileWriter(new File("customers.txt")));
@@ -762,13 +778,15 @@ public class MainFX extends Application {
                 bwRest.write(r.getRestaurantID() + "," + type + "," + r.getName() + "," + r.getCuisineType() + "," + r.getRate() + "," + r.isOpened() + "," + r.getDeliveryFee() + "," + extra1 + "," + extra2); bwRest.newLine();
             } bwRest.close();
 
-            BufferedWriter bwOrd = new BufferedWriter(new FileWriter(new File("orders.txt")));
+            // מבנה שורה: orderID,customerID,restaurantID,courierID,status,finalPrice,orderDate,deliveryDate,basePrice
+            List<String> orderLines = new ArrayList<>();
             for (Order o : db.getOrders()) {
                 String courierId = (o.getCourier() != null) ? o.getCourier().getIdCourier() : "None";
                 String orderDate = o.getOrderDay() + "/" + o.getOrderMonth() + "/" + o.getOrderYear();
                 String delivDate = o.getDeliveryDay() + "/" + o.getDeliveryMonth() + "/" + o.getDeliveryYear();
-                bwOrd.write(o.getOrderID() + "," + o.getCustomerID() + "," + o.getRestaurantID() + "," + courierId + "," + o.getStatus() + "," + o.getFinalPrice() + "," + orderDate + "," + delivDate); bwOrd.newLine();
-            } bwOrd.close();
+                orderLines.add(o.getOrderID() + "," + o.getCustomerID() + "," + o.getRestaurantID() + "," + courierId + "," + o.getStatus() + "," + o.getFinalPrice() + "," + orderDate + "," + delivDate + "," + o.getBasePrice());
+            }
+            writeLines("orders.txt", orderLines);
 
             BufferedWriter bwRid = new BufferedWriter(new FileWriter(new File("riders.txt")));
             for (Courier c : db.getCouriers()) {
@@ -787,7 +805,7 @@ public class MainFX extends Application {
     }
 
 
-    	private void loadData() {
+    private void loadData(boolean showMessage) {
             try {
                 // יצירת רשימות זמניות כדי לא לדרוס מידע קיים במקרה של שגיאה בטעינה (תיקון 7)
                 ArrayList<Customer> tempCustomers = new ArrayList<>();
@@ -880,7 +898,8 @@ public class MainFX extends Application {
                         String[] tokens = line.split(",");
                         if (tokens.length >= 8) {
                             String oId = tokens[0], cId = tokens[1], rId = tokens[2], courierId = tokens[3], status = tokens[4];
-                            double finalPrice = Double.parseDouble(tokens[5]);
+                            // המחיר הבסיסי נשמר בעמודה 9; בקבצים ישנים בלי העמודה נשתמש במחיר הסופי
+                            double basePrice = (tokens.length >= 9) ? Double.parseDouble(tokens[8]) : Double.parseDouble(tokens[5]);
                             String[] oDate = tokens[6].split("/");
                             
                             Customer customer = tempCustomers.stream().filter(c -> c.getCustomerID().equals(cId)).findFirst().orElse(null);
@@ -888,7 +907,7 @@ public class MainFX extends Application {
                             Courier courier = tempCouriers.stream().filter(c -> c.getIdCourier().equals(courierId)).findFirst().orElse(null);
                             
                             if (customer != null && restaurant != null) {
-                                Order o = new Order(customer, restaurant, courier, Integer.parseInt(oDate[0]), Integer.parseInt(oDate[1]), Integer.parseInt(oDate[2]), finalPrice);
+                                Order o = new Order(customer, restaurant, courier, Integer.parseInt(oDate[0]), Integer.parseInt(oDate[1]), Integer.parseInt(oDate[2]), basePrice);
                                 o.setOrderID(oId); // שחזור ה-ID
                                 o.setStatus(status);
                                 
@@ -897,7 +916,8 @@ public class MainFX extends Application {
                                     o.markAsDelivered(Integer.parseInt(dDate[0]), Integer.parseInt(dDate[1]), Integer.parseInt(dDate[2]));
                                 }
                                 
-                                if (courier != null && !status.equalsIgnoreCase("Delivered")) {
+                                // כל ההזמנות של השליח נשמרות אצלו (כולל שנמסרו) כדי לשמור על היסטוריית משלוחים
+                                if (courier != null) {
                                     courier.getOrders().add(o);
                                 }
                                 tempOrders.add(o);
@@ -931,20 +951,10 @@ public class MainFX extends Application {
                     br.close();
                 }
 
-                // --- 7. שחזור המפות (Maps) החשובות ב-Database (היחסים בין הלקוחות למסעדות והזמנות) ---
-                db.getCustomerOrdersMap().clear();
-                db.getCustomerRestaurantsMap().clear();
-                for (Order o : db.getOrders()) {
-                    db.getCustomerOrdersMap().computeIfAbsent(o.getCustomerID(), k -> new ArrayList<>()).add(o);
-                    db.getCustomerRestaurantsMap().computeIfAbsent(o.getCustomerID(), k -> new ArrayList<>());
-                    
-                    Restaurant r = db.getRestaurants().stream().filter(rest -> rest.getRestaurantID().equals(o.getRestaurantID())).findFirst().orElse(null);
-                    if (r != null && !db.getCustomerRestaurantsMap().get(o.getCustomerID()).contains(r)) {
-                        db.getCustomerRestaurantsMap().get(o.getCustomerID()).add(r);
-                    }
-                }
+                // --- 7. שחזור שלושת המילונים (הזמנות לפי לקוח, מסעדות לפי לקוח, סך תשלומים) ---
+                db.rebuildMaps();
 
-                showAlert(Alert.AlertType.INFORMATION, "Load Successful", "All data has been loaded and relationships restored successfully!");
+                if (showMessage) showAlert(Alert.AlertType.INFORMATION, "Load Successful", "All data has been loaded and relationships restored successfully!");
                 
             } catch (Exception e) { 
                 showAlert(Alert.AlertType.ERROR, "Load Error", "An error occurred while loading files. Previous valid data was kept safe. Error: " + e.getMessage()); 
@@ -957,11 +967,12 @@ public class MainFX extends Application {
         layout.setTop(titleLabel); BorderPane.setAlignment(titleLabel, Pos.CENTER);
 
         TableView<Customer> table = new TableView<>();
-        TableColumn<Customer, String> idCol = new TableColumn<>("ID"); idCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getCustomerID()));
-        TableColumn<Customer, String> fNameCol = new TableColumn<>("First Name"); fNameCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getFirstName()));
-        TableColumn<Customer, String> lNameCol = new TableColumn<>("Last Name"); lNameCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getLastName()));
-        TableColumn<Customer, String> phoneCol = new TableColumn<>("Phone"); phoneCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getPhoneNumber()));
-        TableColumn<Customer, Double> balanceCol = new TableColumn<>("Balance"); balanceCol.setCellValueFactory(c -> new SimpleDoubleProperty(c.getValue().getCreditBalance()).asObject());
+        // PropertyValueFactory מחפש getter לפי שם התכונה (למשל "customerID" -> getCustomerID)
+        TableColumn<Customer, String> idCol = new TableColumn<>("ID"); idCol.setCellValueFactory(new PropertyValueFactory<>("customerID"));
+        TableColumn<Customer, String> fNameCol = new TableColumn<>("First Name"); fNameCol.setCellValueFactory(new PropertyValueFactory<>("firstName"));
+        TableColumn<Customer, String> lNameCol = new TableColumn<>("Last Name"); lNameCol.setCellValueFactory(new PropertyValueFactory<>("lastName"));
+        TableColumn<Customer, String> phoneCol = new TableColumn<>("Phone"); phoneCol.setCellValueFactory(new PropertyValueFactory<>("phoneNumber"));
+        TableColumn<Customer, Double> balanceCol = new TableColumn<>("Balance"); balanceCol.setCellValueFactory(new PropertyValueFactory<>("creditBalance"));
 
         table.getColumns().addAll(idCol, fNameCol, lNameCol, phoneCol, balanceCol); table.setItems(FXCollections.observableArrayList(db.getCustomers())); layout.setCenter(table);
         TextArea displayArea = new TextArea(); displayArea.setEditable(false); displayArea.setPrefHeight(120); layout.setBottom(displayArea);
@@ -1109,9 +1120,9 @@ public class MainFX extends Application {
         TableView<Restaurant> table = new TableView<>();
         TableColumn<Restaurant, String> idCol = new TableColumn<>("ID"); idCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getRestaurantID()));
         TableColumn<Restaurant, String> nameCol = new TableColumn<>("Name"); nameCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getName()));
-        TableColumn<Restaurant, String> typeCol = new TableColumn<>("Culinary Type"); typeCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getCuisineType()));
-        TableColumn<Restaurant, Double> ratingCol = new TableColumn<>("Rating"); ratingCol.setCellValueFactory(c -> new SimpleDoubleProperty(c.getValue().getRate()).asObject());
-        TableColumn<Restaurant, Double> feeCol = new TableColumn<>("Base Fee"); feeCol.setCellValueFactory(c -> new SimpleDoubleProperty(c.getValue().getDeliveryFee()).asObject());
+        TableColumn<Restaurant, String> typeCol = new TableColumn<>("Culinary Type"); typeCol.setCellValueFactory(new PropertyValueFactory<>("cuisineType"));
+        TableColumn<Restaurant, Double> ratingCol = new TableColumn<>("Rating"); ratingCol.setCellValueFactory(new PropertyValueFactory<>("rate"));
+        TableColumn<Restaurant, Double> feeCol = new TableColumn<>("Base Fee"); feeCol.setCellValueFactory(new PropertyValueFactory<>("deliveryFee"));
         TableColumn<Restaurant, String> statusCol = new TableColumn<>("Status"); statusCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().isOpened() ? "Open" : "Closed"));
 
         TableColumn<Restaurant, String> extraCol = new TableColumn<>("Extra Details");
@@ -1309,21 +1320,41 @@ public class MainFX extends Application {
         TableView<Order> table = new TableView<>();
         TableColumn<Order, String> idCol = new TableColumn<>("Order ID"); idCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getOrderID()));
         TableColumn<Order, String> custIdCol = new TableColumn<>("Customer ID"); custIdCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getCustomerID()));
-        TableColumn<Order, String> restIdCol = new TableColumn<>("Restaurant ID"); restIdCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getRestaurantID()));
-        TableColumn<Order, String> statusCol = new TableColumn<>("Status"); statusCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getStatus()));
-        TableColumn<Order, Double> priceCol = new TableColumn<>("Final Price"); priceCol.setCellValueFactory(c -> new SimpleDoubleProperty(c.getValue().getFinalPrice()).asObject());
+        TableColumn<Order, String> restIdCol = new TableColumn<>("Restaurant ID"); restIdCol.setCellValueFactory(new PropertyValueFactory<>("restaurantID"));
+        TableColumn<Order, String> statusCol = new TableColumn<>("Status"); statusCol.setCellValueFactory(new PropertyValueFactory<>("status"));
+        TableColumn<Order, Double> priceCol = new TableColumn<>("Final Price"); priceCol.setCellValueFactory(new PropertyValueFactory<>("finalPrice"));
         TableColumn<Order, String> dateCol = new TableColumn<>("Order Date");
         dateCol.setCellValueFactory(c -> new SimpleStringProperty(c.getValue().getOrderDay() + "/" + c.getValue().getOrderMonth() + "/" + c.getValue().getOrderYear()));
 
-        table.getColumns().addAll(idCol, custIdCol, restIdCol, statusCol, priceCol,dateCol); table.setItems(FXCollections.observableArrayList(db.getOrders())); layout.setCenter(table);
+        table.getColumns().addAll(idCol, custIdCol, restIdCol, statusCol, priceCol,dateCol);
+        ObservableList<Order> orderItems = FXCollections.observableArrayList(db.getOrders()); // ObservableList מתוך האוסף הקיים
+        table.setItems(orderItems); layout.setCenter(table);
         TextArea displayArea = new TextArea(); displayArea.setEditable(false); displayArea.setPrefHeight(120); layout.setBottom(displayArea);
 
         VBox buttonsBox = new VBox(10); buttonsBox.setPadding(new Insets(0, 0, 0, 15));
         Button btnShowAll = new Button("Show All Orders"); Button btnSearch = new Button("Search Order by ID");
         Button btnByCustomer = new Button("Show Orders by Customer"); Button btnByRest = new Button("Show Orders by Restaurant");
-        Button btnHighest = new Button("Show Highest Price Order"); Button btnBack = new Button("Back to Admin Menu");
+        Button btnHighest = new Button("Show Highest Price Order"); Button btnAssign = new Button("Assign Courier to Order");
+        Button btnBack = new Button("Back to Admin Menu");
         
-        Button[] btns = {btnShowAll, btnSearch, btnByCustomer, btnByRest, btnHighest, btnBack}; for (Button b : btns) b.setPrefWidth(200);
+        Button[] btns = {btnShowAll, btnSearch, btnByCustomer, btnByRest, btnHighest, btnAssign, btnBack}; for (Button b : btns) b.setPrefWidth(200);
+
+        // שיוך שליח להזמנה ע"י מנהל המערכת - בודק שהשליח זמין ושההזמנה ללא שליח (דרך ה-DB)
+        btnAssign.setOnAction(e -> {
+            List<String> orderIds = db.getOrders().stream().filter(o -> o.getCourier() == null).map(Order::getOrderID).collect(Collectors.toList());
+            List<String> courierIds = db.getCouriers().stream().filter(Courier::isIs_avil).map(c -> c.getIdCourier() + " - " + c.getFirstName()).collect(Collectors.toList());
+            if (orderIds.isEmpty()) { showAlert(Alert.AlertType.WARNING, "Notice", "There are no orders without a courier."); return; }
+            if (courierIds.isEmpty()) { showAlert(Alert.AlertType.WARNING, "Notice", "No available couriers at the moment."); return; }
+            ChoiceDialog<String> orderDialog = new ChoiceDialog<>(orderIds.get(0), orderIds); orderDialog.setHeaderText("Select Order:");
+            orderDialog.showAndWait().ifPresent(orderId -> {
+                ChoiceDialog<String> courierDialog = new ChoiceDialog<>(courierIds.get(0), courierIds); courierDialog.setHeaderText("Select Available Courier:");
+                courierDialog.showAndWait().ifPresent(cStr -> {
+                    String courierId = cStr.split(" - ")[0];
+                    if (db.assignCourierToOrder(courierId, orderId)) { displayArea.setText("Courier " + courierId + " assigned to order " + orderId + ". Status: Sent"); table.refresh(); }
+                    else showAlert(Alert.AlertType.ERROR, "Assignment Error", "Could not assign courier to this order.");
+                });
+            });
+        });
 
         btnBack.setOnAction(e -> showSysAdminMenu());
         
@@ -1553,7 +1584,23 @@ public class MainFX extends Application {
         });
         
         btnAdd.setOnAction(e -> showAddRestAdminForm());
-        btnUpdateStatus.setOnAction(e -> showAlert(Alert.AlertType.INFORMATION, "Notice", "Status updates for admins are managed internally by the DB logic during assignment."));
+        // שיוך מנהל מסעדה למסעדה: קליטת קוד מנהל וקוד מסעדה ובדיקה ששניהם קיימים
+        btnUpdateStatus.setText("Assign Admin to Restaurant");
+        btnUpdateStatus.setOnAction(e -> {
+            TextInputDialog adminDialog = new TextInputDialog(); adminDialog.setContentText("Enter Admin ID (e.g. A2):");
+            adminDialog.showAndWait().ifPresent(adminId -> {
+                TextInputDialog restDialog = new TextInputDialog(); restDialog.setContentText("Enter Restaurant ID (e.g. R5):");
+                restDialog.showAndWait().ifPresent(restId -> {
+                    try {
+                        db.findRestaurantOrThrow(restId.trim()); // זורקת RestaurantNotFoundException אם לא קיימת
+                        if (db.assignManagerToRestaurant(adminId.trim(), restId.trim())) displayArea.setText("Admin " + adminId.trim() + " now manages restaurant " + restId.trim());
+                        else showAlert(Alert.AlertType.ERROR, "Error", "Admin ID not found.");
+                    } catch (RestaurantNotFoundException ex) {
+                        showAlert(Alert.AlertType.ERROR, "Error", ex.getMessage());
+                    }
+                });
+            });
+        });
         
         buttonsBox.getChildren().addAll(btns); layout.setRight(buttonsBox); window.setScene(new Scene(layout, 800, 500));
     }
@@ -1617,12 +1664,13 @@ public class MainFX extends Application {
         // --- תוספת לתיקון 6 ---
         Button btnPremiumReport = new Button("Premium Restaurants Report");
         Button btnOrderDateLambda = new Button("Filter Orders By Year (Lambda)");
+        Button btnWildcards = new Button("Wildcard Reports (SystemReports)");
         // -----------------------
         
         Button btnBack = new Button("Back to Admin Menu");
 
         Button[] btns = {btnSortCustBal, btnSortCustName, btnSortRestRating, btnSortOrdersPrice, btnSortCouriersDeliv, 
-                         btnShowOpenRests, btnMostExpRest, btnAvailCouriers, btnTotalPayments, btnPremiumReport, btnOrderDateLambda, btnBack};
+                         btnShowOpenRests, btnMostExpRest, btnAvailCouriers, btnTotalPayments, btnPremiumReport, btnOrderDateLambda, btnWildcards, btnBack};
         for (Button b : btns) b.setPrefWidth(220);
 
         buttonsGrid.add(btnSortCustBal, 0, 0); buttonsGrid.add(btnSortCustName, 0, 1);
@@ -1632,7 +1680,20 @@ public class MainFX extends Application {
         buttonsGrid.add(btnTotalPayments, 0, 8); 
         buttonsGrid.add(btnPremiumReport, 0, 9); // תיקון 6
         buttonsGrid.add(btnOrderDateLambda, 0, 10); // תיקון 6
-        buttonsGrid.add(btnBack, 0, 11); 
+        buttonsGrid.add(btnWildcards, 0, 11);
+        buttonsGrid.add(btnBack, 0, 12); 
+
+        // הפעלת ארבע פונקציות ה-Wildcard של SystemReports מתוך הממשק
+        btnWildcards.setOnAction(e -> {
+            ArrayList<FastFoodRestaurant> fastFood = new ArrayList<>();
+            for (Restaurant r : db.getRestaurants()) if (r instanceof FastFoodRestaurant) fastFood.add((FastFoodRestaurant) r);
+            StringBuilder sb = new StringBuilder("--- Fast Food Restaurants (? extends Restaurant) ---\n\n");
+            sb.append(SystemReports.displayRestaurants(fastFood));
+            sb.append("--- Sum of all final prices (? extends Order) ---\n₪ ").append(String.format("%.2f", SystemReports.sumOrderPrices(db.getOrders()))).append("\n\n");
+            Customer richest = SystemReports.getLargestObject(db.getCustomers());
+            sb.append("--- Highest balance customer (generic <T extends Comparable<T>>) ---\n").append(richest != null ? richest.toString() : "None").append("\n");
+            displayArea.setText(sb.toString());
+        });
 
         btnBack.setOnAction(e -> showSysAdminMenu());
 

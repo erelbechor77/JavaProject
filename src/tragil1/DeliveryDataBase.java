@@ -59,14 +59,14 @@ public class DeliveryDataBase {
         }
     }
 
-    // דרישה ב': מקבלת קוד שליח ומחזירה אוסף של הזמנות בסטטוס "Sent"
+    // דרישה ב': מקבלת קוד שליח ומחזירה אוסף של הזמנות בסטטוס "נשלח" או "בדרך"
     public ArrayList<Order> getSentOrdersForCourier(String courierID) {
         ArrayList<Order> sentOrders = new ArrayList<>();
         Courier courier = findCourierById(courierID);
         
         if (courier != null) {
             for (Order o : courier.getOrders()) {
-                if (o.getStatus().equalsIgnoreCase("Sent")) {
+                if (o.getStatus().equalsIgnoreCase("Sent") || o.getStatus().equalsIgnoreCase("On The Way")) {
                     sentOrders.add(o);
                 }
             }
@@ -149,8 +149,9 @@ public class DeliveryDataBase {
 
     public boolean addCustomer(Customer customer) {
         if (customer == null) return false;
-        String defaultPhone = "0587479374"; 
-        String defaultEmail = "default@domain.com"; 
+        // אותם ערכי ברירת מחדל שמוגדרים במחלקה Customer (לא נחשבים כפילות)
+        String defaultPhone = Customer.DEFAULT_PHONE;
+        String defaultEmail = Customer.DEFAULT_EMAIL;
         
         for (Customer existing : customers) {
             if (existing.getCustomerID().equals(customer.getCustomerID())) return false;
@@ -255,6 +256,42 @@ public class DeliveryDataBase {
         
         // אם השליח תפוס או שההזמנה כבר תפוסה
         return false;
+    }
+
+    // ==========================================
+    // חיפוש שזורק חריגות מותאמות אישית (throw + throws)
+    // ==========================================
+
+    // מחזירה לקוח לפי קוד, או זורקת CustomerNotFoundException אם לא קיים
+    public Customer findCustomerOrThrow(String id) throws CustomerNotFoundException {
+        for (Customer c : customers) {
+            if (c.getCustomerID().equals(id)) return c;
+        }
+        throw new CustomerNotFoundException("Customer with ID " + id + " was not found!");
+    }
+
+    // מחזירה מסעדה לפי קוד, או זורקת RestaurantNotFoundException אם לא קיימת
+    public Restaurant findRestaurantOrThrow(String id) throws RestaurantNotFoundException {
+        Restaurant r = findRestaurantById(id);
+        if (r == null) throw new RestaurantNotFoundException("Restaurant with ID " + id + " was not found!");
+        return r;
+    }
+
+    // בונה מחדש את שלושת המילונים מתוך רשימת ההזמנות (משמש אחרי טעינה מקבצים)
+    public void rebuildMaps() {
+        customerOrdersMap.clear();
+        customerRestaurantsMap.clear();
+        customerTotalPaidMap.clear();
+        for (Order o : orders) {
+            String custID = o.getCustomerID();
+            addOrderToCustomerMap(custID, o);
+            customerRestaurantsMap.putIfAbsent(custID, new ArrayList<>());
+            Restaurant rest = o.getRestaurant();
+            if (rest != null && !customerRestaurantsMap.get(custID).contains(rest)) {
+                customerRestaurantsMap.get(custID).add(rest);
+            }
+            customerTotalPaidMap.put(custID, customerTotalPaidMap.getOrDefault(custID, 0.0) + o.getFinalPrice());
+        }
     }
 
     // ==========================================
